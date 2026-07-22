@@ -1,0 +1,294 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------ */
+/*  Base                                                              */
+/* ------------------------------------------------------------------ */
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #faf9f6;
+  color: #151b2b;
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+/* Fixed, GPU-cheap ambient background — pure CSS radial gradients.
+   No canvas, no JS, no per-frame work. */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(48rem 32rem at 15% -10%, rgba(255, 107, 74, 0.1), transparent 60%),
+    radial-gradient(42rem 30rem at 90% 2%, rgba(42, 164, 224, 0.08), transparent 60%),
+    radial-gradient(52rem 42rem at 60% 108%, rgba(245, 158, 11, 0.09), transparent 60%),
+    #faf9f6;
+}
+
+/* Subtle grid, masked to fade at edges. Static — costs nothing. */
+.grid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.6;
+  background-image:
+    linear-gradient(rgba(20, 26, 40, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 26, 40, 0.04) 1px, transparent 1px);
+  background-size: 72px 72px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 20%, transparent 80%);
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, #000 20%, transparent 80%);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Reusable pieces                                                   */
+/* ------------------------------------------------------------------ */
+
+.font-display {
+  font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+
+/* Warm dawn gradient text — deepened for contrast on a light background */
+.text-dawn {
+  background: linear-gradient(100deg, #f0900a 0%, #ff5a4d 52%, #ff3d84 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Card surface — white with a soft lift. NO backdrop-blur (cheap compositing). */
+.card {
+  background: #ffffff;
+  border: 1px solid rgba(20, 26, 40, 0.08);
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 2px rgba(20, 26, 40, 0.04), 0 8px 24px -16px rgba(20, 26, 40, 0.2);
+}
+
+.card-hover {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.35s ease, box-shadow 0.35s ease;
+  will-change: transform;
+}
+.card-hover:hover {
+  transform: translateY(-4px);
+  border-color: rgba(245, 158, 11, 0.45);
+  box-shadow: 0 8px 20px -6px rgba(20, 26, 40, 0.12), 0 2px 6px rgba(245, 158, 11, 0.08);
+}
+
+/* Pill / chip */
+.chip {
+  border: 1px solid rgba(20, 26, 40, 0.1);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* Primary CTA */
+.btn-primary {
+  position: relative;
+  background: linear-gradient(100deg, #f59e0b, #ff6b4a);
+  color: #2a1400; /* dark warm text — far more legible than white on gold */
+  font-weight: 600;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease;
+  box-shadow: 0 8px 24px -8px rgba(255, 107, 74, 0.45);
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px -8px rgba(255, 107, 74, 0.55);
+}
+
+.btn-ghost {
+  border: 1px solid rgba(20, 26, 40, 0.14);
+  background: rgba(255, 255, 255, 0.6);
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+.btn-ghost:hover {
+  border-color: rgba(20, 26, 40, 0.28);
+  background: #ffffff;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Scroll reveal — one-shot, driven by IntersectionObserver          */
+/* ------------------------------------------------------------------ */
+
+/* Hidden state applies only when JS is confirmed active (`.js` on <html>).
+   Without JS, or before hydration, content stays fully visible. */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.js .reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Hero orbit — pure CSS rotation (transform only = GPU compositor)   */
+/* ------------------------------------------------------------------ */
+
+.orbit-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(20, 26, 40, 0.09);
+}
+
+.orbit-rotate {
+  position: absolute;
+  inset: 0;
+  animation: spin-slow 40s linear infinite;
+}
+.orbit-rotate.reverse {
+  animation: spin-slow 70s linear infinite reverse;
+}
+
+/* counter-rotate keeps chips upright while their track spins */
+.orbit-counter {
+  animation: spin-slow 40s linear infinite reverse;
+}
+.orbit-counter.reverse {
+  animation: spin-slow 70s linear infinite;
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Product showcase.
+   All five screens stay mounted and stacked; only their transform changes,
+   so a tab switch never builds or destroys DOM mid-animation — the browser
+   just slides already-painted compositor layers. Incoming enters from the
+   left, outgoing exits to the right, and the spent layer snaps back to the
+   left park with transitions off (invisible, it's outside the frame). */
+.screen-layer {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.6s cubic-bezier(0.22, 0.9, 0.26, 1);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.screen-active {
+  transform: translateX(0);
+}
+.screen-leaving {
+  transform: translateX(100%);
+}
+.screen-parked {
+  transform: translateX(-100%);
+  transition: none;
+}
+
+/* Autoplay progress on the active tab — scaleX (GPU) rather than width. */
+.autoplay-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(42, 20, 0, 0.4);
+  transform-origin: left;
+  transform: scaleX(0);
+  /* duration comes from the component so it can never drift from AUTOPLAY_MS */
+  animation: autoplay-fill var(--autoplay-duration, 3s) linear forwards;
+}
+@keyframes autoplay-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+.autoplay-paused .autoplay-bar {
+  animation-play-state: paused;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.pulse-ring {
+  animation: pulse-ring 3s ease-out infinite;
+}
+
+/* thin scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #faf9f6;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(20, 26, 40, 0.18);
+  border-radius: 999px;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Brand wordmark                                                    */
+/* ------------------------------------------------------------------ */
+
+.logo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  color: #151b2b;
+}
+.logo-word {
+  font-family: 'Arial Black', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  font-size: 1em;
+}
+.logo-sub {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  /* subtitle scales with the wordmark; ~0.30x keeps the lockup proportion */
+  font-size: 0.3em;
+  margin-top: 0.35em;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Respect reduced motion — kill all continuous animation            */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .js .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .orbit-rotate,
+  .orbit-rotate.reverse,
+  .orbit-counter,
+  .orbit-counter.reverse,
+  .pulse-ring,
+  .animate-float,
+  .autoplay-bar {
+    animation: none !important;
+  }
+  .screen-layer {
+    transition: none !important;
+  }
+}
